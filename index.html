@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DuvePlay TV — Samsung Tizen, Hisense VIDAA & LG webOS</title>
+  <link rel="icon" type="image/png" href="icon.png">
+  <link rel="stylesheet" href="css/smarttv.css">
+</head>
+<body>
+  <div id="app">
+    <aside class="tv-rail" aria-label="Navigation">
+      <div class="brand-header">
+        <img src="icon.png" alt="DuvePlay">
+        <div>
+          <div class="brand-title">DuvePlay</div>
+          <div class="brand-sub">Smart TV Web</div>
+        </div>
+      </div>
+
+      <nav class="rail-nav">
+        <button class="rail-btn focusable active" data-tab="home" tabindex="0">
+          <span class="rail-icon">⌂</span>
+          <span data-i18n="nav_home">Accueil</span>
+        </button>
+        <button class="rail-btn focusable" data-tab="live" tabindex="0">
+          <span class="rail-icon">▣</span>
+          <span data-i18n="nav_live">Direct TV</span>
+        </button>
+        <button class="rail-btn focusable" data-tab="favorites" tabindex="0">
+          <span class="rail-icon">♥</span>
+          <span data-i18n="nav_fav">Favoris</span>
+        </button>
+        <button class="rail-btn focusable" data-tab="sources" tabindex="0">
+          <span class="rail-icon">＋</span>
+          <span data-i18n="nav_sources">Sources</span>
+        </button>
+        <button class="rail-btn focusable" data-tab="downloads" tabindex="0">
+          <span class="rail-icon">↓</span>
+          <span data-i18n="nav_apps">Applications</span>
+        </button>
+        <button class="rail-btn focusable" data-tab="settings" tabindex="0">
+          <span class="rail-icon">⚙</span>
+          <span data-i18n="nav_settings">Paramètres</span>
+        </button>
+      </nav>
+
+      <div class="rail-footer">
+        Tizen · VIDAA · webOS · v2.8
+      </div>
+    </aside>
+
+    <main class="tv-main">
+      <header class="topbar">
+        <h1 class="page-title" id="page-title">Playlists & Catalogues</h1>
+        <div class="topbar-actions">
+          <input type="text" id="search-input" class="search-input focusable" placeholder="Rechercher..." tabindex="0" style="display:none;">
+          <button class="btn focusable" id="btn-fullscreen" tabindex="0">⛶ Plein écran</button>
+          <button class="btn btn-primary focusable" id="btn-add-source" tabindex="0">
+            ＋ <span data-i18n="add_source">Ajouter une source</span>
+          </button>
+        </div>
+      </header>
+
+      <div class="chip-row" id="filter-bar"></div>
+      <section class="content-scroll" id="content-area"></section>
+    </main>
+  </div>
+
+  <!-- Add Source Modal -->
+  <div class="modal-backdrop" id="source-modal">
+    <div class="modal-card">
+      <div class="modal-title" data-i18n="add_source">Ajouter une source</div>
+
+      <div class="chip-row" id="source-mode-row">
+        <button class="chip focusable active" data-mode="url" tabindex="0">M3U / Stremio / mHub / W3U</button>
+        <button class="chip focusable" data-mode="xtream" tabindex="0">Xtream Codes</button>
+      </div>
+
+      <div id="mode-url-fields">
+        <div class="form-group">
+          <label for="input-source-name">Nom (optionnel)</label>
+          <input id="input-source-name" class="text-input focusable" type="text" placeholder="Ex: Ma Playlist TV" tabindex="0">
+        </div>
+        <div class="form-group" style="margin-top:12px;">
+          <label for="input-source-url">Lien M3U / M3U8 / GitHub / Stremio / mHub / W3U</label>
+          <input id="input-source-url" class="text-input focusable" type="url" placeholder="https://... ou stremio://..." tabindex="0">
+        </div>
+      </div>
+
+      <div id="mode-xtream-fields" style="display:none;">
+        <div class="form-group">
+          <label for="input-xt-server">Serveur Xtream (ex: http://serveur:8080)</label>
+          <input id="input-xt-server" class="text-input focusable" type="url" placeholder="http://..." tabindex="0">
+        </div>
+        <div class="form-group" style="margin-top:10px;">
+          <label for="input-xt-user">Nom d'utilisateur</label>
+          <input id="input-xt-user" class="text-input focusable" type="text" tabindex="0">
+        </div>
+        <div class="form-group" style="margin-top:10px;">
+          <label for="input-xt-pass">Mot de passe</label>
+          <input id="input-xt-pass" class="text-input focusable" type="password" tabindex="0">
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn focusable" id="btn-cancel-source" tabindex="0">Annuler</button>
+        <button class="btn btn-primary focusable" id="btn-save-source" tabindex="0">Installer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fullscreen Video Player -->
+  <div class="player-overlay" id="player-overlay">
+    <video id="tv-video" playsinline autoplay></video>
+
+    <div class="player-hud" id="player-hud">
+      <div class="player-top">
+        <div class="player-title-wrap">
+          <button class="btn focusable" id="btn-player-back" tabindex="0">← Retour</button>
+          <span class="live-pill" id="player-live-pill">DIRECT</span>
+          <div class="player-title" id="player-title">Chaîne</div>
+        </div>
+        <div class="player-btn-row">
+          <button class="btn focusable" id="btn-player-fav" tabindex="0">♡ Favori</button>
+          <button class="btn focusable" id="btn-player-drawer" tabindex="0">☰ Liste</button>
+        </div>
+      </div>
+
+      <div class="player-controls">
+        <div class="player-btn-row">
+          <button class="btn focusable" id="btn-player-prev" tabindex="0">⏮ CH-</button>
+          <button class="btn btn-primary focusable" id="btn-player-play" tabindex="0">⏸ Pause</button>
+          <button class="btn focusable" id="btn-player-next" tabindex="0">CH+ ⏭</button>
+        </div>
+        <div class="player-btn-row">
+          <button class="btn focusable" id="btn-player-aspect" tabindex="0">Format : Adapter</button>
+          <button class="btn focusable" id="btn-player-mute" tabindex="0">🔊 Son</button>
+        </div>
+      </div>
+    </div>
+
+    <aside class="player-drawer" id="player-drawer">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <strong style="font-size:1.15em;">Chaînes</strong>
+        <button class="btn focusable" id="btn-close-drawer" tabindex="0">✕</button>
+      </div>
+      <div class="drawer-list" id="drawer-list"></div>
+    </aside>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="js/hls.min.js"></script>
+  <script src="js/smarttv.js"></script>
+</body>
+</html>
