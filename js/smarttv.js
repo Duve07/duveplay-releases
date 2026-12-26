@@ -98,15 +98,36 @@
     return url;
   }
 
-  async function smartFetch(url) {
+  async function smartFetch(url, opts = {}) {
     try {
-      const direct = await fetch(url);
+      const direct = await fetch(url, opts);
       if (direct.ok) return direct;
     } catch (_) {}
     if (state.hasProxy) {
-      return await fetch(wrapUrl(url));
+      return await fetch(wrapUrl(url), opts);
     }
-    throw new Error('Fetch blocked or unreachable');
+    throw new Error('CORS_OR_NETWORK');
+  }
+
+  async function smartFetchJson(url, method = 'GET', body = null) {
+    const opts = { method, headers: { Accept: 'application/json' } };
+    if (method === 'POST') {
+      opts.headers['Content-Type'] = 'application/json';
+      opts.body = JSON.stringify(body || {});
+    }
+    const res = await smartFetch(url, opts);
+    return await res.json();
+  }
+
+  function resolveRelUrl(base, entry) {
+    if (/^https?:\/\//i.test(entry)) return entry.replace(/\/+$/, '');
+    return new URL(entry, base.replace(/\/+$/, '') + '/').toString().replace(/\/+$/, '');
+  }
+
+  function locText(val, fallback) {
+    if (typeof val === 'string') return val;
+    if (val && typeof val === 'object') return val[state.lang] || val.fr || val.en || Object.values(val)[0] || fallback;
+    return fallback;
   }
 
   function normalizeUrl(raw) {
@@ -187,9 +208,104 @@
     }));
   }
 
+  async function loadMhubV2Addon(base, sourceId, outItems) {
+    const lang = state.lang || 'fr';
+    const region = lang === 'en' ? 'GB' : 'FR';
+    const m = await smartFetchJson(`${base}/mhub-addon.json?language=${lang}&region=${region}`);
+    if (!m || typeof m !== 'object') return false;
+
+    if (Array.isArray(m.addons)) {
+      let okAny = false;
+      for (const entry of m.addons) {
+        const eu = typeof entry === 'string' ? entry : (entry && entry.url) || '';
+        if (!eu) continue;
+        try {
+          const childBase = resolveRelUrl(base, eu);
+          if (await loadMhubV2Addon(childBase, sourceId, outItems)) okAny = true;
+        } catch (_) {}
+      }
+      return okAny;
+    }
+
+    if (m.specVersion !== 2) return false;
+    const catalogs = Array.isArray(m.catalogs) ? m.catalogs : [];
+    for (const cat of catalogs.slice(0, 4)) {
+      try {
+        const catType = cat.type || 'live';
+        const catId = cat.id || 'channels';
+        const data = await smartFetchJson(
+          `${base}/catalog/${encodeURIComponent(catType)}/${encodeURIComponent(catId)}.json?language=${lang}&region=${region}`
+        );
+        const list = Array.isArray(data && data.items) ? data.items : [];
+        for (const it of list) {
+          const imgs = it.images || {};
+          const group = (Array.isArray(it.tags) && it.tags[0]) || (Array.isArray(it.genres) && it.genres[0]) || locText(cat.name, catType);
+          outItems.push({
+            id: String(it.id || `${sourceId}_${outItems.length}`),
+            sourceId,
+            name: String(it.name || 'Sans titre'),
+            group: String(group || 'TV'),
+            country: inferCountry(it.name, group),
+            logo: imgs.logo || imgs.poster || it.logo || '',
+            kind: catType === 'live' ? 'live' : 'vod',
+            mhubBase: base,
+            mhubType: it.type || catType,
+            mhubIds: it.ids || {},
+            adult: isAdultText(it.name) || isAdultText(group),
+            url: it.url || ''
+          });
+        }
+      } catch (_) {}
+    }
+    return true;
+  }
+
+  async function loadMhubV1Addon(base, sourceId, outItems) {
+    const lang = state.lang || 'fr';
+    const region = lang === 'en' ? 'GB' : 'FR';
+    for (const eng of ['mediahubmx', 'mediaurl']) {
+      try {
+        const m = await smartFetchJson(`${base}/${eng}.json`, 'POST', { language: lang, region });
+        if (!m || !m.id) continue;
+        const cats = Array.isArray(m.catalogs) && m.catalogs.length
+          ? m.catalogs
+          : [{ id: 'iptv', kind: 'iptv', name: m.name || 'Live TV' }];
+        for (const cat of cats.slice(0, 4)) {
+          try {
+            const data = await smartFetchJson(`${base}/${eng}-catalog.json`, 'POST', {
+              language: lang, region, adult: !state.adultLocked,
+              kind: cat.kind || 'iptv', id: cat.id || 'iptv'
+            });
+            const list = Array.isArray(data && data.items) ? data.items : [];
+            for (const it of list) {
+              const group = it.group || locText(cat.name, 'TV');
+              outItems.push({
+                id: String(it.id || `${sourceId}_${outItems.length}`),
+                sourceId,
+                name: String(it.name || 'Sans titre'),
+                group: String(group),
+                country: inferCountry(it.name, group),
+                logo: it.logo || it.poster || '',
+                kind: (cat.kind === 'iptv' || !cat.kind) ? 'live' : 'vod',
+                mhubV1Base: base,
+                mhubV1Engine: eng,
+                adult: isAdultText(it.name) || isAdultText(group),
+                url: it.url || ''
+              });
+            }
+          } catch (_) {}
+        }
+        return true;
+      } catch (_) {}
+    }
+    return false;
+  }
+
   async function loadSourceItems(source) {
     const url = source.url;
+    const base = url.replace(/\/(mhub-addon|mediahubmx|mediaurl|manifest)\.json(\?.*)?$/i, '').replace(/\/+$/, '');
     try {
+      // 1. GitHub directory tree support
       const treeMatch = url.match(/^https?:\/\/github\.com\/([^/]+)\/([^/]+)\/tree\/([^/]+)\/(.+)$/i);
       if (treeMatch) {
         const apiUrl = `https://api.github.com/repos/${treeMatch[1]}/${treeMatch[2]}/contents/${treeMatch[4]}?ref=${treeMatch[3]}`;
@@ -207,40 +323,68 @@
         return all;
       }
 
-      if (source.type === 'stremio' || source.type === 'mhub' || /manifest\.json$/i.test(url)) {
-        const manifestUrl = /manifest\.json$/i.test(url) ? url : `${url.replace(/\/+$/, '')}/manifest.json`;
-        const base = manifestUrl.replace(/\/manifest\.json$/i, '');
-        const res = await smartFetch(manifestUrl);
-        const manifest = await res.json();
-        const catalogs = manifest.catalogs || [];
-        const items = [];
-        for (const cat of catalogs.slice(0, 6)) {
-          try {
-            const catUrl = `${base}/catalog/${encodeURIComponent(cat.type)}/${encodeURIComponent(cat.id)}.json`;
-            const cr = await smartFetch(catUrl);
-            const cj = await cr.json();
-            const metas = cj.metas || cj.items || [];
-            for (const m of metas) {
-              items.push({
-                id: m.id || `${source.id}_${items.length}`,
-                sourceId: source.id,
-                name: m.name || m.title || 'Sans titre',
-                group: cat.name || cat.type || 'Catalogue',
-                country: 'International',
-                logo: m.poster || m.logo || '',
-                kind: (cat.type === 'tv' || cat.type === 'channel' || cat.type === 'iptv') ? 'live' : 'vod',
-                stremioType: cat.type,
-                stremioBase: base,
-                adult: isAdultText(m.name),
-                url: m.url || ''
-              });
-            }
-          } catch (_) {}
-        }
+      // 2. Direct M3U / M3U8 / Xtream get.php
+      if (/(\.m3u8?(\?.*)?$|get\.php\?.*type=m3u)/i.test(url)) {
+        const res = await smartFetch(url);
+        const items = parseM3U(await res.text(), source.id);
         state.itemsBySource[source.id] = items;
         return items;
       }
 
+      // 3. mHub v2 (/mhub-addon.json)
+      try {
+        const v2Items = [];
+        if (await loadMhubV2Addon(base, source.id, v2Items) && v2Items.length) {
+          source.type = 'mhub';
+          state.itemsBySource[source.id] = v2Items;
+          return v2Items;
+        }
+      } catch (_) {}
+
+      // 4. mHub v1 (/mediahubmx.json or /mediaurl.json)
+      try {
+        const v1Items = [];
+        if (await loadMhubV1Addon(base, source.id, v1Items) && v1Items.length) {
+          source.type = 'mhub';
+          state.itemsBySource[source.id] = v1Items;
+          return v1Items;
+        }
+      } catch (_) {}
+
+      // 5. Stremio (/manifest.json)
+      try {
+        const manifestUrl = /manifest\.json$/i.test(url) ? url : `${base}/manifest.json`;
+        const manifest = await smartFetchJson(manifestUrl);
+        if (manifest && Array.isArray(manifest.catalogs)) {
+          source.type = 'stremio';
+          const items = [];
+          for (const cat of manifest.catalogs.slice(0, 6)) {
+            try {
+              const cj = await smartFetchJson(`${base}/catalog/${encodeURIComponent(cat.type)}/${encodeURIComponent(cat.id)}.json`);
+              const metas = (cj && (cj.metas || cj.items)) || [];
+              for (const m of metas) {
+                items.push({
+                  id: m.id || `${source.id}_${items.length}`,
+                  sourceId: source.id,
+                  name: m.name || m.title || 'Sans titre',
+                  group: cat.name || cat.type || 'Catalogue',
+                  country: 'International',
+                  logo: m.poster || m.logo || '',
+                  kind: (cat.type === 'tv' || cat.type === 'channel' || cat.type === 'iptv') ? 'live' : 'vod',
+                  stremioType: cat.type,
+                  stremioBase: base,
+                  adult: isAdultText(m.name),
+                  url: m.url || ''
+                });
+              }
+            } catch (_) {}
+          }
+          state.itemsBySource[source.id] = items;
+          return items;
+        }
+      } catch (_) {}
+
+      // 6. Universal fallback: sniff M3U or W3U JSON
       const res = await smartFetch(url);
       const text = await res.text();
       if (text.trim().startsWith('#EXTM3U') || text.includes('#EXTINF:')) {
@@ -250,10 +394,6 @@
       }
       if (text.trim().startsWith('{') || text.trim().startsWith('[')) {
         const json = JSON.parse(text);
-        if (json.catalogs && json.id) {
-          source.type = 'stremio';
-          return await loadSourceItems(source);
-        }
         const items = parseW3U(json, source.id);
         state.itemsBySource[source.id] = items;
         return items;
@@ -261,16 +401,34 @@
       return [];
     } catch (err) {
       console.error('loadSourceItems error', err);
+      if (String(err.message) === 'CORS_OR_NETWORK' && !state.hasProxy) {
+        showToast('Ce serveur bloque le navigateur (CORS). Déployez sur Cloudflare Pages avec /api/proxy.');
+      }
       return [];
     }
   }
 
   async function resolvePlaybackUrl(item) {
-    if (item.url) return item.url;
+    if (item.url) {
+      // If mHub v2 resolver exists, resolve indirect links
+      if (item.mhubBase && !/\.(m3u8|mp4|ts)(\?|$)/i.test(item.url)) {
+        try {
+          const r = await smartFetchJson(`${item.mhubBase}/resolve?url=${encodeURIComponent(item.url)}`);
+          if (r && r.url) return r.url;
+        } catch (_) {}
+      }
+      return item.url;
+    }
+    if (item.mhubBase && item.mhubType) {
+      try {
+        const r = await smartFetchJson(`${item.mhubBase}/source/${encodeURIComponent(item.mhubType)}/${encodeURIComponent(item.id)}.json?language=${state.lang || 'fr'}`);
+        const playable = (r && Array.isArray(r.sources) ? r.sources : []).find(s => s.url && /^https?:\/\//i.test(s.url));
+        if (playable) return playable.url;
+      } catch (_) {}
+    }
     if (item.stremioBase && item.stremioType) {
       try {
-        const res = await smartFetch(`${item.stremioBase}/stream/${encodeURIComponent(item.stremioType)}/${encodeURIComponent(item.id)}.json`);
-        const data = await res.json();
+        const data = await smartFetchJson(`${item.stremioBase}/stream/${encodeURIComponent(item.stremioType)}/${encodeURIComponent(item.id)}.json`);
         const playable = (data.streams || []).find(s => s.url && /^https?:\/\//i.test(s.url));
         if (playable) return playable.url;
       } catch (_) {}
