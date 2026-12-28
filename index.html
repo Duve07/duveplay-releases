@@ -3,155 +3,249 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>DuvePlay TV — Samsung Tizen, Hisense VIDAA & LG webOS</title>
-  <link rel="icon" type="image/png" href="icon.png">
-  <link rel="stylesheet" href="css/smarttv.css">
+  <title>Télécharger DuvePlay — Android, Smart TV, Windows PC & iOS</title>
+  <link rel="icon" type="image/png" href="favicon.png">
+  <style>
+    :root {
+      --bg: #0E1014;
+      --surface: #151921;
+      --border: rgba(255, 255, 255, 0.08);
+      --text: #F4F6FA;
+      --muted: #8E98A8;
+      --brand: #3B82F6;
+      --brand-soft: rgba(59, 130, 246, 0.14);
+      --wa: #25D366;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+      min-height: 100vh;
+      padding: 36px 20px 60px;
+      line-height: 1.45;
+    }
+    .wrap { max-width: 920px; margin: 0 auto; }
+    .hero {
+      text-align: center;
+      margin-bottom: 36px;
+    }
+    .logo {
+      width: 76px;
+      height: 76px;
+      border-radius: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+    h1 { font-size: clamp(26px, 4.5vw, 38px); font-weight: 800; letter-spacing: -0.6px; margin-bottom: 8px; }
+    .sub { color: var(--muted); font-size: 16px; max-width: 560px; margin: 0 auto 18px; }
+    .ver-pill {
+      display: inline-block;
+      background: var(--brand-soft);
+      color: #93C5FD;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(59, 130, 246, 0.3);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+      gap: 18px;
+      margin-bottom: 28px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      transition: border-color 0.15s, transform 0.15s;
+    }
+    .card:hover { border-color: rgba(59, 130, 246, 0.45); transform: translateY(-2px); }
+    .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .badge {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: var(--brand-soft);
+      color: #93C5FD;
+    }
+    .size { color: var(--muted); font-size: 12.5px; font-weight: 600; }
+    .card h2 { font-size: 20px; font-weight: 800; }
+    .card p { color: var(--muted); font-size: 13.5px; flex: 1; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      padding: 13px 18px;
+      border-radius: 12px;
+      background: var(--brand);
+      color: #fff;
+      font-size: 14.5px;
+      font-weight: 700;
+      text-decoration: none;
+      border: none;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+    .btn:hover { opacity: 0.92; }
+    .btn-sec {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .code-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #0B0D11;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 13.5px;
+    }
+    .code-val { font-family: monospace; font-size: 17px; font-weight: 800; color: #93C5FD; letter-spacing: 1px; }
+    .copy-btn {
+      background: var(--brand-soft);
+      color: #93C5FD;
+      border: none;
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .footer-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 22px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .footer-links { display: flex; flex-wrap: wrap; gap: 10px; }
+    .pill-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      font-weight: 700;
+      text-decoration: none;
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .pill-wa { border-color: rgba(37, 211, 102, 0.4); color: var(--wa); }
+    .pill-site { border-color: rgba(59, 130, 246, 0.4); color: #93C5FD; }
+  </style>
 </head>
 <body>
-  <div id="app">
-    <aside class="tv-rail" aria-label="Navigation">
-      <div class="brand-header">
-        <img src="icon.png" alt="DuvePlay">
-        <div>
-          <div class="brand-title">DuvePlay</div>
-          <div class="brand-sub">Smart TV Web</div>
+  <div class="wrap">
+    <header class="hero">
+      <img class="logo" src="icons/Icon-192.png" alt="DuvePlay" onerror="this.src='icon.png'">
+      <h1>Télécharger DuvePlay</h1>
+      <p class="sub">Lecteur universel TV en direct, Films &amp; Séries — installez la version officielle adaptée à votre appareil.</p>
+      <span class="ver-pill">Version officielle v2.8.0 · Téléchargement direct</span>
+    </header>
+
+    <section class="grid">
+      <article class="card">
+        <div class="card-head">
+          <span class="badge">Android &amp; TV</span>
+          <span class="size">40,8 Mo · APK signé</span>
         </div>
-      </div>
-
-      <nav class="rail-nav">
-        <button class="rail-btn focusable active" data-tab="home" tabindex="0">
-          <span class="rail-icon">⌂</span>
-          <span data-i18n="nav_home">Accueil</span>
-        </button>
-        <button class="rail-btn focusable" data-tab="live" tabindex="0">
-          <span class="rail-icon">▣</span>
-          <span data-i18n="nav_live">Direct TV</span>
-        </button>
-        <button class="rail-btn focusable" data-tab="favorites" tabindex="0">
-          <span class="rail-icon">♥</span>
-          <span data-i18n="nav_fav">Favoris</span>
-        </button>
-        <button class="rail-btn focusable" data-tab="sources" tabindex="0">
-          <span class="rail-icon">＋</span>
-          <span data-i18n="nav_sources">Sources</span>
-        </button>
-        <button class="rail-btn focusable" data-tab="downloads" tabindex="0">
-          <span class="rail-icon">↓</span>
-          <span data-i18n="nav_apps">Applications</span>
-        </button>
-        <button class="rail-btn focusable" data-tab="settings" tabindex="0">
-          <span class="rail-icon">⚙</span>
-          <span data-i18n="nav_settings">Paramètres</span>
-        </button>
-      </nav>
-
-      <div class="rail-footer">
-        Tizen · VIDAA · webOS · v2.8
-      </div>
-    </aside>
-
-    <main class="tv-main">
-      <header class="topbar">
-        <h1 class="page-title" id="page-title">Playlists & Catalogues</h1>
-        <div class="topbar-actions">
-          <input type="text" id="search-input" class="search-input focusable" placeholder="Rechercher..." tabindex="0" style="display:none;">
-          <button class="btn focusable" id="btn-fullscreen" tabindex="0">⛶ Plein écran</button>
-          <button class="btn btn-primary focusable" id="btn-add-source" tabindex="0">
-            ＋ <span data-i18n="add_source">Ajouter une source</span>
-          </button>
+        <h2>Android Mobile, Android TV &amp; Fire TV</h2>
+        <p>Compatible smartphones Android, tablettes, Google TV, Android TV, Nvidia Shield et Amazon Fire TV Stick.</p>
+        <div class="code-box">
+          <span>Code Downloader : <span class="code-val">3229316</span></span>
+          <button class="copy-btn" onclick="copyCode(this)">Copier</button>
         </div>
-      </header>
+        <a class="btn" href="https://github.com/Duve07/duveplay-releases/releases/download/v2.8.0/DuvePlay-v2.8-release.apk">
+          Télécharger pour Android (.APK)
+        </a>
+      </article>
 
-      <div class="chip-row" id="filter-bar"></div>
-      <section class="content-scroll" id="content-area"></section>
-    </main>
+      <article class="card">
+        <div class="card-head">
+          <span class="badge">Windows PC</span>
+          <span class="size">31,8 Mo · 64-bit</span>
+        </div>
+        <h2>Ordinateur Windows (10 / 11)</h2>
+        <p>Application bureau native rapide. Décompressez le fichier ZIP puis lancez <strong>duveplay_flutter.exe</strong>.</p>
+        <a class="btn" href="https://github.com/Duve07/duveplay-releases/releases/download/v2.8.0/DuvePlay-Windows-x64.zip">
+          Télécharger pour Windows (.ZIP)
+        </a>
+      </article>
+
+      <article class="card">
+        <div class="card-head">
+          <span class="badge">iPhone &amp; iPad</span>
+          <span class="size">14,8 Mo · iOS</span>
+        </div>
+        <h2>Apple iOS (iPhone &amp; iPad)</h2>
+        <p>Package officiel <code>.ipa</code> à installer via AltStore, SideStore, Sideloadly ou votre certificat développeur.</p>
+        <a class="btn" href="https://github.com/Duve07/duveplay-releases/releases/download/v2.8.0/DuvePlay-iOS-unsigned.ipa">
+          Télécharger pour iOS (.IPA)
+        </a>
+      </article>
+
+      <article class="card">
+        <div class="card-head">
+          <span class="badge">LG Smart TV</span>
+          <span class="size">237 Ko · webOS</span>
+        </div>
+        <h2>LG Smart TV (webOS 4 à 24)</h2>
+        <p>Application native légère avec support télécommande LG &amp; Magic Remote (installation via webOS Dev Manager).</p>
+        <a class="btn" href="https://github.com/Duve07/duveplay-releases/releases/download/v2.8.0/DuvePlay-LG-webOS-TV.ipk">
+          Télécharger pour LG webOS (.IPK)
+        </a>
+      </article>
+
+      <article class="card">
+        <div class="card-head">
+          <span class="badge">Sans installation</span>
+          <span class="size">Web / Smart TV</span>
+        </div>
+        <h2>Samsung Tizen, Hisense VIDAA &amp; Web</h2>
+        <p>Ouvrez DuvePlay directement dans le navigateur de votre Smart TV (Samsung, Hisense, Philips) ou navigateur PC.</p>
+        <a class="btn btn-sec" href="https://duveplay-tv.pages.dev/">
+          Ouvrir DuvePlay Web →
+        </a>
+      </article>
+    </section>
+
+    <footer class="footer-card">
+      <div>
+        <strong>Besoin d'une clé d'accès ou d'assistance ?</strong>
+        <div style="color:var(--muted);font-size:13px;margin-top:2px;">Essai gratuit de 2h inclus · Support rapide 7j/7</div>
+      </div>
+      <div class="footer-links">
+        <a class="pill-link pill-site" href="https://themind-2500-chaines.surge.sh" target="_blank" rel="noopener">Site officiel</a>
+        <a class="pill-link pill-wa" href="https://wa.me/2290169951091" target="_blank" rel="noopener">WhatsApp +229 0169951091</a>
+      </div>
+    </footer>
   </div>
 
-  <!-- Add Source Modal -->
-  <div class="modal-backdrop" id="source-modal">
-    <div class="modal-card">
-      <div class="modal-title" data-i18n="add_source">Ajouter une source</div>
-
-      <div class="chip-row" id="source-mode-row">
-        <button class="chip focusable active" data-mode="url" tabindex="0">M3U / Stremio / mHub / W3U</button>
-        <button class="chip focusable" data-mode="xtream" tabindex="0">Xtream Codes</button>
-      </div>
-
-      <div id="mode-url-fields">
-        <div class="form-group">
-          <label for="input-source-name">Nom (optionnel)</label>
-          <input id="input-source-name" class="text-input focusable" type="text" placeholder="Ex: Ma Playlist TV" tabindex="0">
-        </div>
-        <div class="form-group" style="margin-top:12px;">
-          <label for="input-source-url">Lien M3U / M3U8 / GitHub / Stremio / mHub / W3U</label>
-          <input id="input-source-url" class="text-input focusable" type="url" placeholder="https://... ou stremio://..." tabindex="0">
-        </div>
-      </div>
-
-      <div id="mode-xtream-fields" style="display:none;">
-        <div class="form-group">
-          <label for="input-xt-server">Serveur Xtream (ex: http://serveur:8080)</label>
-          <input id="input-xt-server" class="text-input focusable" type="url" placeholder="http://..." tabindex="0">
-        </div>
-        <div class="form-group" style="margin-top:10px;">
-          <label for="input-xt-user">Nom d'utilisateur</label>
-          <input id="input-xt-user" class="text-input focusable" type="text" tabindex="0">
-        </div>
-        <div class="form-group" style="margin-top:10px;">
-          <label for="input-xt-pass">Mot de passe</label>
-          <input id="input-xt-pass" class="text-input focusable" type="password" tabindex="0">
-        </div>
-      </div>
-
-      <div class="modal-actions">
-        <button class="btn focusable" id="btn-cancel-source" tabindex="0">Annuler</button>
-        <button class="btn btn-primary focusable" id="btn-save-source" tabindex="0">Installer</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Fullscreen Video Player -->
-  <div class="player-overlay" id="player-overlay">
-    <video id="tv-video" playsinline autoplay></video>
-
-    <div class="player-hud" id="player-hud">
-      <div class="player-top">
-        <div class="player-title-wrap">
-          <button class="btn focusable" id="btn-player-back" tabindex="0">← Retour</button>
-          <span class="live-pill" id="player-live-pill">DIRECT</span>
-          <div class="player-title" id="player-title">Chaîne</div>
-        </div>
-        <div class="player-btn-row">
-          <button class="btn focusable" id="btn-player-fav" tabindex="0">♡ Favori</button>
-          <button class="btn focusable" id="btn-player-drawer" tabindex="0">☰ Liste</button>
-        </div>
-      </div>
-
-      <div class="player-controls">
-        <div class="player-btn-row">
-          <button class="btn focusable" id="btn-player-prev" tabindex="0">⏮ CH-</button>
-          <button class="btn btn-primary focusable" id="btn-player-play" tabindex="0">⏸ Pause</button>
-          <button class="btn focusable" id="btn-player-next" tabindex="0">CH+ ⏭</button>
-        </div>
-        <div class="player-btn-row">
-          <button class="btn focusable" id="btn-player-aspect" tabindex="0">Format : Adapter</button>
-          <button class="btn focusable" id="btn-player-mute" tabindex="0">🔊 Son</button>
-        </div>
-      </div>
-    </div>
-
-    <aside class="player-drawer" id="player-drawer">
-      <div style="display:flex;align-items:center;justify-content:space-between;">
-        <strong style="font-size:1.15em;">Chaînes</strong>
-        <button class="btn focusable" id="btn-close-drawer" tabindex="0">✕</button>
-      </div>
-      <div class="drawer-list" id="drawer-list"></div>
-    </aside>
-  </div>
-
-  <div class="toast" id="toast"></div>
-
-  <script src="js/hls.min.js"></script>
-  <script src="js/smarttv.js"></script>
+  <script>
+    function copyCode(btn) {
+      navigator.clipboard?.writeText('3229316').then(() => {
+        btn.textContent = 'Copié !';
+        setTimeout(() => btn.textContent = 'Copier', 2000);
+      });
+    }
+  </script>
 </body>
 </html>
